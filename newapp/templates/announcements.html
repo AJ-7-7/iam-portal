@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h2>Demo announcements</h2>{% for item in announcements %}<h3>{{ item.title }}</h3><p>{{ item.body }}</p>{% endfor %}{% endblock %}
