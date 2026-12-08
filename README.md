@@ -22,11 +22,11 @@ Copy the generated value into `DJANGO_SECRET_KEY` in `.env`. Generate another pa
 
 ```powershell
 $env:KC_BOOTSTRAP_ADMIN_PASSWORD = Read-Host 'Enter generated Keycloak admin password'
-docker run -d --name iam-keycloak -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD -v iam-keycloak-data:/opt/keycloak/data quay.io/keycloak/keycloak:26.8.2 start-dev
+docker run -d --name iam-keycloak -p 127.0.0.1:8081:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD -v iam-keycloak-data:/opt/keycloak/data quay.io/keycloak/keycloak:26.8.2-3 start-dev
 Remove-Item Env:KC_BOOTSTRAP_ADMIN_PASSWORD
 ```
 
-1. Open http://127.0.0.1:8080 and sign in to the administration console.
+1. Open http://127.0.0.1:8081 and sign in to the administration console.
 2. Create realm `iam-demo` (not the master realm). Keep user registration disabled.
 3. Create an OpenID Connect client `iam-demo`. Enable Client authentication and Standard flow; disable Direct access grants, Implicit flow and service accounts. Save.
 4. Set Valid redirect URIs to exactly `http://127.0.0.1:8000/oidc/callback/`. Set PKCE method to S256 under advanced settings. Keep RS256 signing.
@@ -55,3 +55,43 @@ Open http://127.0.0.1:8000 (not localhost). Authenticate at Keycloak, then add a
 Only publish if authorized to share the original source. Otherwise independently recreate the demo without proprietary code. Never upload the original ZIP, corporate records, `.env`, or client credentials. Rotate any exposed original credentials through their owner. Use a fresh repository; if previously committed, removing a secret from the latest commit does not remove it from history.
 
 References: https://www.keycloak.org/getting-started/getting-started-docker and https://mozilla-django-oidc.readthedocs.io/en/stable/
+
+## Identity Provider Integration
+
+IAM Portal uses Keycloak as a self-hosted identity provider, replacing the original external corporate identity infrastructure from the 2024 implementation.
+
+### Authentication Architecture
+
+- OpenID Connect (OIDC)
+- OAuth 2.0 Authorization Code Flow
+- Confidential client authentication
+- Required PKCE with S256
+- RS256 token signature validation
+- Issuer, audience and expiration validation
+- Subject-based federated identity mapping
+- Server-side session management
+- Loopback-only identity provider deployment
+
+### Integration Test Results
+
+| Test | Result |
+|---|---|
+| Anonymous access protection | Passed |
+| Invalid credentials rejection | Passed |
+| Live OIDC authentication | Passed |
+| Session persistence | Passed |
+| Local logout | Passed |
+
+All five baseline automated tests also passed.
+
+### Current Limitations
+
+- Fine-grained role-based access control is not yet implemented.
+- Logout currently terminates the local application session only.
+- Dedicated negative token-validation tests are pending.
+- The application uses SQLite pending SQL Server integration.
+- Keycloak runs in local development mode and is not intended for public production deployment.
+
+### Restoration History
+
+The original 2024 application integrated with an existing corporate identity provider. The 2026 restoration replaces unavailable infrastructure with a self-hosted Keycloak environment and introduces additional security controls and automated testing.
